@@ -1,0 +1,344 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+% The preceding line is only needed to identify funding in the first footnote. If that is unneeded, please comment it out.
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{tabularx} % Poner en el preámbulo
+\usepackage{booktabs} % para líneas más elegantes
+\usepackage{graphicx} % para resizebox
+\usepackage{subcaption} % poner en el preámbulo
+\usepackage{float}
+\usepackage[hidelinks]{hyperref}
+\usepackage{url}
+\makeatletter
+\setlength{\@fptop}{0pt}
+\makeatother
+\floatplacement{figure}{t}
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+\begin{document}
+
+\title{Implementación de Regresión Lineal
+ Manual con Descenso de Gradiente\\
+{\footnotesize \textsuperscript{}Tarea 01 - IA}
+}
+
+\author{\IEEEauthorblockN{1\textsuperscript{st} Kendall Rodríguez Camacho}
+\IEEEauthorblockA{\textit{Escuela de Ingeniería en Computación} \\
+\textit{Instituto Tecnológico de Costa Rica}\\
+Cartago, Costa Rica \\
+Kenrodriguez@estudiantec.cr}
+\and
+\IEEEauthorblockN{2\textsuperscript{nd} Gerardo Gómez Brenes}
+\IEEEauthorblockA{\textit{Escuela de Ingeniería en Computación} \\
+\textit{Instituto Tecnológico de Costa Rica}\\
+Cartago, Costa Rica \\
+gergomez@estudiantec.cr}
+\and
+\IEEEauthorblockN{2\textsuperscript{nd} Gianmarco Oporta Pérez}
+\IEEEauthorblockA{\textit{Escuela de Ingeniería en Computación} \\
+\textit{Instituto Tecnológico de Costa Rica}\\
+Cartago, Costa Rica \\
+goporta@estudiantec.cr}
+}
+
+
+\maketitle
+
+\begin{abstract}
+This document presents the analysis of a dataset obtained from Kaggle and the development of a regression model using gradient descent. The process begins with data collection and cleaning, followed by exploratory analysis. Gradient descent is then applied to train the model, and the results are evaluated using a testing set.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Dataset, Análisis exploratorio de datos (EDA), Descenso del gradiente, Error cuadrático medio (MSE)
+\end{IEEEkeywords}
+
+\section{Introducción}
+
+El análisis de datos y la construcción de modelos predictivos son tareas fundamentales en la ciencia de datos y la ingeniería. Entre las técnicas más utilizadas se encuentra la regresión lineal, la cual permite modelar la relación entre variables mediante un ajuste matemático. 
+
+En este trabajo se implementa un modelo de regresión lineal utilizando descenso del gradiente sobre un conjunto de datos obtenido de Kaggle. El proceso incluye la exploración inicial del dataset, su división en subconjuntos de entrenamiento, validación y prueba, así como la evaluación del modelo mediante métricas de error. Los resultados obtenidos permiten analizar el desempeño del algoritmo y validar su utilidad en un escenario práctico.
+
+\section{Estadísticas descriptivas del dataset}
+
+Para comprender la composición del conjunto de datos, se calcularon estadísticas descriptivas tanto de las variables numéricas como de las no numéricas. 
+
+En el caso de las variables numéricas, se obtuvieron la media, desviación estándar, valores mínimos y máximos, así como los percentiles 25, 50 y 75. Estas medidas permiten identificar tendencias centrales, dispersión y posibles valores atípicos, proporcionando una visión inicial del comportamiento de los datos antes de aplicar cualquier modelo predictivo.
+
+Para las variables no numéricas, como \textit{Extracurricular Activities}, se contabilizó la frecuencia de cada categoría, lo que permite evaluar la distribución de clases y detectar posibles desbalances en los datos.
+
+Los resultados se resumen en la Tabla~\ref{Table:Estadisticas} para las variables numéricas y en la Tabla~\ref{Table:Extracurricular} para la variable no numérica. Cabe destacar que \textit{Performance Index} corresponde a la variable objetivo del modelo.
+
+
+\begin{table}[t]
+\centering
+\caption{Estadísticas descriptivas del dataset}
+\resizebox{\columnwidth}{!}{
+\begin{tabular}{lccccccc}
+\toprule
+Variable & Media & Desv. Est. & Mín & 25\% & 50\% & 75\% & Máx \\
+\midrule
+Hours Studied & 4.99 & 2.59 & 1.0 & 3.0 & 5.0 & 7.0 & 9.0 \\
+Previous Scores & 69.44 & 17.34 & 40.0 & 54.0 & 69.0 & 85.0 & 99.0 \\
+Extracurricular Activities & 0.49 & 0.50 & 0.0 & 0.0 & 0.0 & 1.0 & 1.0 \\
+Sleep Hours & 6.53 & 1.70 & 4.0 & 5.0 & 7.0 & 8.0 & 9.0 \\
+Sample Question Papers Practiced & 4.58 & 2.87 & 0.0 & 2.0 & 5.0 & 7.0 & 9.0 \\
+Performance Index & 55.22 & 19.21 & 10.0 & 40.0 & 55.0 & 70.0 & 100.0 \\
+\bottomrule
+\label{Table:Estadisticas}
+\end{tabular}
+}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Distribución de variables no numéricas}
+\resizebox{0.5\columnwidth}{!}{
+\begin{tabular}{lcc}
+\toprule
+Extracurricular Activities & Conteo & Proporción \\
+\midrule
+No & 5052 & 0.51 \\
+Yes & 4948 & 0.49 \\
+\bottomrule
+\label{Table:Extracurricular}
+\end{tabular}
+}
+\end{table}
+
+
+\section{Análisis exploratorio de los datos}
+
+El análisis exploratorio de datos (EDA) se realizó con el objetivo de comprender la distribución de las variables, identificar relaciones entre características y detectar posibles valores atípicos. Se utilizaron diversas visualizaciones, incluyendo histogramas, diagramas de dispersión y mapas de calor de correlación, así como métodos estadísticos para la detección de outliers. Los resultados obtenidos permiten interpretar la estructura del dataset y sentar las bases para la construcción y evaluación del modelo de regresión.
+
+\subsection{Histogramas de variables numéricas}
+En la Figura~\ref{fig:histogramas} se aprecia la distribución de las variables. 
+\textit{Hours Studied} y \textit{Previous Scores} muestran distribuciones cercanas a la normalidad. 
+En cambio, \textit{Sleep Hours} y \textit{Sample Question Papers Practiced} se concentran en valores discretos. 
+El \textit{Performance Index} se distribuye de forma continua alrededor de su media, con ligera simetría.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=1\linewidth]{images/histogramas.png}
+    \caption{Histogramas}
+    \label{fig:histogramas}
+\end{figure}
+
+\subsection{Boxplots de variables numéricas}
+Los boxplots de la Figura~\ref{fig:boxplots} permiten observar la dispersión de las variables. 
+No se identificaron valores atípicos fuera de los bigotes, lo que sugiere ausencia de outliers evidentes a nivel visual.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=1\linewidth]{images/boxplots.png}
+    \caption{Boxplots}
+    \label{fig:boxplots}
+\end{figure}
+
+\subsection{Dispersión de características vs Performance Index}
+La Figura~\ref{fig:features_vs_performance} muestra la relación entre cada característica y la variable objetivo. 
+\textit{Hours Studied} y \textit{Previous Scores} presentan relaciones lineales positivas fuertes con el \textit{Performance Index}, 
+mientras que \textit{Sleep Hours} y \textit{Extracurricular Activities} evidencian correlaciones más débiles. 
+La variable \textit{Sample Question Papers Practiced} también tiene correlación positiva, aunque con mayor dispersión.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=1\linewidth]{images/features_vs_performance.png}
+    \caption{Features vs Performance}
+    \label{fig:features_vs_performance}
+\end{figure}
+
+\subsection{Matriz de correlación (heatmap)}
+El mapa de calor de la Figura~\ref{fig:heatmap} confirma lo observado en las gráficas de dispersión. 
+Las variables más fuertemente correlacionadas con el \textit{Performance Index} son \textit{Hours Studied} y \textit{Previous Scores}, 
+con coeficientes superiores a 0.7. 
+Las demás variables aportan menor grado de correlación, aunque contribuyen al modelo de manera complementaria.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=1\linewidth]{images/heatmap.png}
+    \caption{Correlation matrix heatmap of dataset variables.}
+    \label{fig:heatmap}
+\end{figure}
+
+\subsection{Detección de outliers (IQR)}
+Al aplicar el criterio de rango intercuartílico (IQR), no se encontraron outliers en las variables numéricas del dataset, tal como se muestra en la Tabla~\ref{tab:outliers}. 
+Esto sugiere que los datos son consistentes y no fue necesario aplicar técnicas de limpieza o corrección. 
+La ausencia de valores atípicos contribuye a la estabilidad del entrenamiento del modelo.
+
+
+\begin{table}[t]
+\centering
+\caption{Cantidad de outliers detectados por variable}
+\begin{tabular}{lc}
+\hline
+\textbf{Variable} & \textbf{Outliers} \\
+\hline
+Hours Studied & 0 \\
+Previous Scores & 0 \\
+Extracurricular Activities & 0 \\
+Sleep Hours & 0 \\
+Sample Question Papers Practiced & 0 \\
+Performance Index & 0 \\
+\hline
+\end{tabular}
+\label{tab:outliers}
+\end{table}
+
+\section{Tratamiento y Estandarización del Dataset}
+
+Basado en los hallazgos del análisis exploratorio de datos (EDA), se procedió con el tratamiento y la preparación del conjunto de datos para el entrenamiento del modelo mediante descenso de gradiente. Este proceso fue necesario para garantizar que las variables estuvieran en un formato adecuado y comparable, evitando que aquellas con escalas más grandes dominaran el proceso de optimización.
+
+En primer lugar, se identificaron variables no numéricas. La columna \textit{Extracurricular Activities}, con valores ``yes'' y ``no'', fue transformada a un formato binario asignando 1 a ``yes'' y 0 a ``no''. 
+
+Posteriormente, se aplicó la técnica de \textbf{estandarización} (z-score) a las variables predictoras (features), de manera que cada una presentara media cero y desviación estándar unitaria. La variable objetivo, \textit{Performance Index}, se mantuvo en su escala original para garantizar que las predicciones resultantes fueran interpretables en puntos reales del índice de rendimiento. El procedimiento de estandarización se define de la siguiente manera:
+
+\[
+z = \frac{x - \mu}{\sigma}
+\]
+
+donde $\mu$ corresponde a la media de la característica y $\sigma$ a su desviación estándar. Tras este procedimiento, las variables predictoras quedaron reescaladas con media cercana a 0 y desviación estándar cercana a 1, lo que facilita la convergencia del algoritmo de optimización y mejora la estabilidad numérica del modelo.
+
+Finalmente, se identificó la existencia de registros duplicados en el conjunto de datos. En total, se detectaron 127 filas de 10,000 (aproximadamente 1.27\%). Dado que este porcentaje es bajo y los duplicados podrían corresponder a casos reales, se decidió mantenerlos en el dataset. De esta forma, se asegura que el análisis posterior refleje con mayor fidelidad la distribución original de los datos.
+
+\section{Implementación de Regresión Lineal}
+
+En esta sección se detalla la implementación de la regresión lineal utilizando el método de descenso del gradiente. Se presentan dos variantes: Batch Gradient Descent y Mini Batch Gradient Descent, junto con la función de costo utilizada para la optimización.
+
+\subsection{Función de costo}
+
+La función de costo empleada es el \textit{Mean Squared Error (MSE)}, definida como:
+
+\begin{equation}
+    MSE = \frac{1}{m} \sum_{i=1}^{m} (y_i - \hat{y}_i)^2
+\end{equation}
+
+donde $y_i$ son los valores reales y $\hat{y}_i$ las predicciones del modelo. Esta función permite medir el error entre las predicciones y los valores reales del dataset de entrenamiento y validación.
+
+\subsection{Batch Gradient Descent}
+
+El \textit{Batch Gradient Descent} actualiza los parámetros del modelo usando todo el conjunto de entrenamiento en cada iteración. Los pasos principales son:
+
+\begin{enumerate}
+    \item Inicializar los pesos y el bias a cero.
+    \item Para cada época:
+    \begin{itemize}
+        \item Calcular las predicciones para el conjunto de entrenamiento y validación.
+        \item Calcular los gradientes de los pesos y el bias con respecto a la función de costo.
+        \item Actualizar los pesos y el bias aplicando la tasa de aprendizaje.
+        \item Guardar el valor de la función de costo para análisis posterior.
+    \end{itemize}
+\end{enumerate}
+
+El algoritmo se implementa en la función \texttt{batch\_gradient\_descent()}.
+
+\subsection{Mini Batch Gradient Descent}
+
+El \textit{Mini Batch Gradient Descent} divide el conjunto de entrenamiento en pequeños lotes (\textit{batches}) y actualiza los parámetros del modelo usando cada lote. Esto permite acelerar la convergencia y mejorar la estabilidad del entrenamiento. Los pasos son:
+
+\begin{enumerate}
+    \item Crear mini-batches a partir del conjunto de entrenamiento usando la función \texttt{create\_batches()}.
+    \item Inicializar los pesos y el bias a cero.
+    \item Para cada época:
+    \begin{itemize}
+        \item Recorrer cada mini-batch:
+        \begin{itemize}
+            \item Calcular predicciones y gradientes.
+            \item Actualizar pesos y bias.
+        \end{itemize}
+        \item Calcular la función de costo para todo el conjunto de entrenamiento y validación.
+    \end{itemize}
+\end{enumerate}
+
+El algoritmo se implementa en la función \texttt{mini\_batch\_gradient\_descent()}.
+
+\subsection{Pruebas del modelo}
+
+Para evaluar rápidamente el modelo durante la implementación, se utiliza la función \texttt{test()}, que calcula el MSE sobre el conjunto de prueba:
+
+\begin{equation}
+    MSE_{test} = \frac{1}{m_{test}} \sum_{i=1}^{m_{test}} (y_i^{test} - \hat{y}_i^{test})^2
+\end{equation}
+
+Esto permite cuantificar qué tan bien el modelo generaliza a datos no vistos durante el entrenamiento.
+
+
+\section{Evaluación del Modelo}
+
+El desempeño del modelo de regresión lineal fue evaluado mediante la métrica de error cuadrático medio (\textit{Mean Squared Error, MSE}) y la raíz del error cuadrático medio (\textit{Root Mean Squared Error, RMSE}).
+Tal como se observa en la Tabla~\ref{tab:resumen_errores}, en el conjunto de prueba se obtuvo un MSE de 38.3056 y un RMSE de 6.1892, valores consistentes con los obtenidos en entrenamiento (MSE = 38.1869).
+
+La diferencia entre el error en test y training fue únicamente de 0.3\%, lo que indica que el modelo generaliza adecuadamente y no presenta signos de sobreajuste (\textit{overfitting}).
+
+En conjunto, estas métricas confirman la estabilidad del proceso de entrenamiento y la capacidad del modelo para predecir sobre datos no vistos.
+
+
+\begin{table}[t]
+\centering
+\caption{Resumen numérico de errores y estadísticas de residuo}
+\label{tab:resumen_errores}
+\begin{tabular}{l c}
+\hline
+\textbf{Métrica} & \textbf{Valor} \\
+\hline
+MSE Test & 38.3056 \\
+RMSE Test & 6.1892 \\
+\hline
+Media de $|residuo|$ & 5.0042 \\
+Mediana de $|residuo|$ & 4.3629 \\
+Percentil 50 (p50) & 4.3629 \\
+Percentil 90 (p90) & 10.4050 \\
+Percentil 95 (p95) & 11.9469 \\
+\hline
+50\% de predicciones con error $\leq$ 4.36 & -- \\
+90\% de predicciones con error $\leq$ 10.40 & -- \\
+Error promedio absoluto & 5.00 \\
+Rango del target & 85.00 \\
+Error medio como \% del rango & 5.9\% \\
+\hline
+MSE Train vs Test & 38.1869 vs 38.3056 \\
+Diferencia relativa & 0.3\% \\
+\hline
+\end{tabular}
+\end{table}
+
+
+
+\section{Análisis de resultados}
+
+En la Figura \ref{fig:results_testing} se resumen los principales resultados del conjunto de prueba.  
+
+La gráfica de \textit{Predicciones vs Valores Reales} muestra que los puntos se alinean de manera cercana a la diagonal, lo cual refleja un ajuste adecuado entre las predicciones y los valores reales.  
+La distribución de residuos es aproximadamente simétrica y centrada en cero, sugiriendo ausencia de sesgo sistemático en los errores.
+
+El diagrama de \textit{Residuos vs Predicciones} evidencia que la dispersión de los errores se mantiene relativamente estable a lo largo de todo el rango de predicciones, sin un patrón marcado de heterocedasticidad.  
+
+Por último, el diagrama de caja de los errores absolutos muestra que la mayoría de los valores se concentran por debajo de 10 unidades, aunque existen algunos valores atípicos que alcanzan hasta 17 unidades.
+
+El análisis numérico de los residuos en la Tabla~\ref{tab:resumen_errores} refuerza estas observaciones:
+la media del error absoluto fue de 5.00, la mediana de 4.36 y el percentil 90 en 10.40.
+Esto implica que el 50\% de las predicciones presentan un error menor a 4.36 unidades y que un 90\% de ellas se encuentra dentro de un error inferior a 10.40 unidades.
+Dado que el rango de la variable objetivo es de 85.0, el error promedio absoluto representa únicamente un 5.9\% de dicho rango, lo cual se considera un desempeño satisfactorio.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=1\linewidth]{images/analisis_resultados.png}
+    \caption{Resultados Testing: comparación de predicciones, distribución de residuos y errores absolutos}
+    \label{fig:results_testing}
+\end{figure}
+
+\begin{thebibliography}{00}
+
+\bibitem{colab}
+K. Rodríguez Camacho, G. Gómez Brenes, and G. Oporta Pérez, 
+``Implementación de Regresión Lineal con Gradiente Descendente en Google Colab,'' 
+Google Colaboratory, 2025. [Online]. Available: \href{https://colab.research.google.com/drive/1yK--wngGorhc3cCRwc71jskMzZPrMa7X?usp=sharing}{Google Colab Link}
+
+
+\end{thebibliography}
+
+\end{document}
